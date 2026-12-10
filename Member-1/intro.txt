@@ -1,0 +1,4 @@
+Hello GitHub!
+
+I am the group leader of this internship project.
+This is my first file uploaded using Git and GitHub.
