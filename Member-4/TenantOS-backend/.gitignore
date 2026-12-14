@@ -1,0 +1,39 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+ 
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+ 
+# Environment / secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+ 
+# Logs
+logs/
+*.log
+ 
+# Packaging
+build/
+dist/
+*.egg-info/
+ 
+# IDEs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+ 
+# Local databases
+*.sqlite3
+*.db
