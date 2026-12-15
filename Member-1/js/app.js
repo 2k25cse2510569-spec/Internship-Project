@@ -5,6 +5,8 @@ const password = document.getElementById("password");
 const togglePassword = document.getElementById("togglePassword");
 const message = document.getElementById("message");
 
+// SHOW / HIDE PASSWORD
+
 togglePassword.addEventListener("click", function () {
     if (password.type === "password") {
         password.type = "text";
@@ -14,6 +16,9 @@ togglePassword.addEventListener("click", function () {
         togglePassword.textContent = "Show";
     }
 });
+
+
+// LOGIN FORM VALIDATION
 
 loginForm.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -39,12 +44,20 @@ loginForm.addEventListener("submit", function (event) {
     message.classList.add("success");
 });
 
-document.getElementById("forgotLink").addEventListener("click", function (event) {
-    event.preventDefault();
-    alert("Forgot password page will be developed soon.");
+
+// FORGOT PASSWORD NAVIGATION
+
+const forgotLink = document.getElementById("forgotLink");
+
+forgotLink.addEventListener("click", function () {
+    window.location.href = "forgot-password.html";
 });
 
-document.getElementById("registerLink").addEventListener("click", function (event) {
-    event.preventDefault();
-    alert("Registration page will be developed soon.");
+
+// REGISTER PAGE NAVIGATION
+
+const registerLink = document.getElementById("registerLink");
+
+registerLink.addEventListener("click", function () {
+    window.location.href = "register.html";
 });

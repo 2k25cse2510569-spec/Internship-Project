@@ -208,30 +208,81 @@
 
     </main>
 
-    <script>
-        const registerForm = document.getElementById("registerForm");
-        const registerMessage = document.getElementById("registerMessage");
+    ript>
+    const registerForm = document.getElementById("registerForm");
+    const registerMessage = document.getElementById("registerMessage");
+    const submitButton = registerForm.querySelector(".register-submit");
 
-        registerForm.addEventListener("submit", function (event) {
-            event.preventDefault();
+    registerForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
 
-            const password =
-                document.getElementById("registerPassword").value;
+    const fullName = document.getElementById("fullName").value.trim();
+    const email = document.getElementById("registerEmail").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const password = document.getElementById("registerPassword").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
 
-            const confirmPassword =
-                document.getElementById("confirmPassword").value;
+    if (password !== confirmPassword) {
+    registerMessage.style.color = "#ff7777";
+    registerMessage.textContent = "Passwords do not match!";
+    return;
+    }
 
-            if (password !== confirmPassword) {
-                registerMessage.style.color = "#ff7777";
-                registerMessage.textContent = "Passwords do not match!";
-                return;
-            }
+    if (!/^\d{10}$/.test(phone)) {
+    registerMessage.style.color = "#ff7777";
+    registerMessage.textContent = "Enter a valid 10-digit phone number.";
+    return;
+    }
 
-            registerMessage.style.color = "#7dffbd";
-            registerMessage.textContent =
-                "Registration form validation successful! Backend is not connected.";
-        });
+    submitButton.disabled = true;
+    submitButton.textContent = "Creating Account...";
+    registerMessage.style.color = "#ffffff";
+    registerMessage.textContent = "Please wait...";
+
+    try {
+    const response = await fetch("http://localhost:5000/api/register", {
+    method: "POST",
+    headers: {
+    "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+    fullName,
+    email,
+    phone,
+    password
+    })
+    });
+
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+    registerMessage.style.color = "#7dffbd";
+    registerMessage.textContent = "Account created successfully! Redirecting to login...";
+
+    registerForm.reset();
+
+    setTimeout(() => {
+    window.location.href = "index.html";
+    }, 2000);
+
+    } else {
+    registerMessage.style.color = "#ff7777";
+    registerMessage.textContent = result.message || "Registration failed.";
+    }
+
+    } catch (error) {
+    console.error("Registration error:", error);
+
+    registerMessage.style.color = "#ff7777";
+    registerMessage.textContent =
+    "Cannot connect to server. Please try again.";
+    } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "Create Account →";
+    }
+    });
     </script>
+
 
 </body>
 
