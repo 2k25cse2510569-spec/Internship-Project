@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | Internship Portal</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        .register-card {
+            width: 100%;
+            max-width: 550px;
+            padding: 35px 40px;
+            margin: 30px auto;
+            border-radius: 25px;
+            background: rgba(5, 25, 65, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.3);
+            color: white;
+        }
+
+        .register-card h1 {
+            text-align: center;
+            font-size: 30px;
+            margin: 12px 0;
+        }
+
+        .register-subtitle {
+            text-align: center;
+            color: #d4e2ff;
+            margin-bottom: 25px;
+        }
+
+        .register-label {
+            display: block;
+            margin: 15px 0 8px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .register-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            outline: none;
+            background: rgba(255, 255, 255, 0.10);
+            color: white;
+            font-size: 15px;
+        }
+
+        .register-input::placeholder {
+            color: #c5cce0;
+        }
+
+        .register-input:focus {
+            border-color: #31d7ff;
+            box-shadow: 0 0 10px rgba(49, 215, 255, 0.3);
+        }
+
+        .register-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 20px 0;
+            font-size: 13px;
+            color: #e0eaff;
+        }
+
+        .register-check input {
+            margin-top: 3px;
+        }
+
+        .register-check a,
+        .register-footer a {
+            color: #65e7ff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .register-submit {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 30px;
+            background: linear-gradient(90deg, #12c8e9, #a329e8);
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .register-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 200, 255, 0.3);
+        }
+
+        .register-message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .register-footer {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 600px) {
+            .register-card {
+                padding: 25px 20px;
+                margin: 15px;
+                width: auto;
+            }
+
+            .register-card h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="page-container">
+
+        <section class="register-section">
+
+            <div class="register-card">
+
+                <div style="text-align:center; color:#69eaff;
+                        font-weight:bold; letter-spacing:3px;">
+                    JOIN US
+                </div>
+
+                <h1>Create Your Account</h1>
+
+                <p class="register-subtitle">
+                    Register to access your internship portal.
+                </p>
+
+                <form id="registerForm">
+
+                    <label class="register-label" for="fullName">
+                        Full Name
+                    </label>
+
+                    <input type="text" id="fullName" class="register-input" placeholder="Enter your full name" required>
+
+                    <label class="register-label" for="registerEmail">
+                        Email Address
+                    </label>
+
+                    <input type="email" id="registerEmail" class="register-input" placeholder="name@example.com"
+                        required>
+
+                    <label class="register-label" for="phone">
+                        Phone Number
+                    </label>
+
+                    <input type="tel" id="phone" class="register-input" placeholder="Enter your phone number"
+                        pattern="[0-9]{10}" maxlength="10" required>
+
+                    <label class="register-label" for="registerPassword">
+                        Password
+                    </label>
+
+                    <input type="password" id="registerPassword" class="register-input" placeholder="Create a password"
+                        minlength="8" required>
+
+                    <label class="register-label" for="confirmPassword">
+                        Confirm Password
+                    </label>
+
+                    <input type="password" id="confirmPassword" class="register-input"
+                        placeholder="Confirm your password" minlength="8" required>
+
+                    <label class="register-check">
+                        <input type="checkbox" id="terms" required>
+                        <span>
+                            I agree to the
+                            <a href="#" id="termsLink">Terms & Conditions</a>
+                            and Privacy Policy.
+                        </span>
+                    </label>
+
+                    <button type="submit" class="register-submit">
+                        Create Account →
+                    </button>
+
+                    <p id="registerMessage" class="register-message" aria-live="polite"></p>
+
+                </form>
+
+                <div class="register-footer">
+                    Already have an account?
+                    <a href="index.html">Sign In</a>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        const registerForm = document.getElementById("registerForm");
+        const registerMessage = document.getElementById("registerMessage");
+
+        registerForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const password =
+                document.getElementById("registerPassword").value;
+
+            const confirmPassword =
+                document.getElementById("confirmPassword").value;
+
+            if (password !== confirmPassword) {
+                registerMessage.style.color = "#ff7777";
+                registerMessage.textContent = "Passwords do not match!";
+                return;
+            }
+
+            registerMessage.style.color = "#7dffbd";
+            registerMessage.textContent =
+                "Registration form validation successful! Backend is not connected.";
+        });
+    </script>
+
+</body>
+
+</html>

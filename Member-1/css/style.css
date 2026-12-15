@@ -1,0 +1,439 @@
+
+/* =========================================
+   INTERNSHIP PORTAL - FUTURISTIC LOGIN
+========================================= */
+
+/* 1. GLOBAL RESET */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    font-family: 'Inter', Arial, sans-serif;
+    color: white;
+    background: #050b1c;
+}
+
+/* 2. FULL SCREEN BACKGROUND IMAGE */
+
+.page-container {
+    width: 100%;
+    min-height: 100vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+    overflow: hidden;
+
+    background-color: #050b1c;
+    background-image:
+        linear-gradient(
+            rgba(3, 8, 25, 0.12),
+            rgba(3, 8, 25, 0.12)
+        ),
+        url("../assets/login-bg.jpg");
+
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+
+/* 3. HIDE LEFT WELCOME PANEL */
+
+.welcome-section {
+    display: none !important;
+}
+
+/* 4. LOGIN SECTION */
+
+.login-section {
+    width: 100%;
+    min-height: 100vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 25px;
+    background: transparent;
+}
+
+/* 5. GLASS LOGIN CARD */
+
+.login-card {
+    width: 100%;
+    max-width: 460px;
+
+    padding: 45px 40px;
+
+    background: rgba(10, 20, 45, 0.48);
+
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 24px;
+
+    box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.4),
+        0 0 35px rgba(0, 200, 255, 0.15);
+
+    animation: cardAppear 0.8s ease;
+}
+
+/* 6. CARD ANIMATION */
+
+@keyframes cardAppear {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 7. BRAND */
+
+.mobile-brand {
+    display: none;
+}
+
+.brand-icon {
+    width: 35px;
+    height: 35px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 10px;
+
+    background: linear-gradient(
+        135deg,
+        #17c9f2,
+        #a72de2
+    );
+
+    color: white;
+    font-weight: 800;
+}
+
+/* 8. HEADING */
+
+.welcome-label {
+    display: block;
+
+    text-align: center;
+    color: #75eaff;
+
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+
+    margin-bottom: 14px;
+}
+
+.login-card h2 {
+    color: white;
+    font-size: 27px;
+    text-align: center;
+
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    color: rgba(255, 255, 255, 0.8);
+
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+
+    margin-bottom: 35px;
+}
+
+/* 9. FORM GROUP */
+
+.form-group {
+    width: 100%;
+    margin-bottom: 25px;
+}
+
+.form-group label {
+    display: block;
+
+    color: white;
+    font-size: 13px;
+    font-weight: 500;
+
+    margin-bottom: 10px;
+}
+
+/* 10. INPUT FIELDS */
+
+.form-group input {
+    width: 100%;
+    height: 50px;
+
+    padding: 0 14px;
+
+    color: white;
+    font-family: inherit;
+    font-size: 14px;
+
+    background: rgba(255, 255, 255, 0.09);
+
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 9px;
+
+    outline: none;
+    transition: 0.3s ease;
+}
+
+.form-group input::placeholder {
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.form-group input:focus {
+    border-color: #55e8ff;
+
+    box-shadow:
+        0 0 0 3px rgba(50, 210, 255, 0.12),
+        0 0 15px rgba(0, 210, 255, 0.2);
+}
+
+/* 11. PASSWORD FIELD */
+
+.password-box {
+    position: relative;
+    width: 100%;
+}
+
+.password-box input {
+    padding-right: 70px;
+}
+
+.toggle-btn {
+    position: absolute;
+
+    right: 13px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    background: transparent;
+    border: none;
+
+    color: #75eaff;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+/* 12. REMEMBER ME AND FORGOT PASSWORD */
+
+.form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 10px;
+
+    margin: 15px 0 28px;
+
+    font-size: 12px;
+}
+
+.remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    color: white;
+    cursor: pointer;
+}
+
+.remember input {
+    accent-color: #35d5ff;
+    cursor: pointer;
+}
+
+.form-options a {
+    color: #e2d7ff;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.form-options a:hover {
+    color: #65eaff;
+}
+
+/* 13. LOGIN BUTTON */
+
+.login-btn {
+    width: 100%;
+    height: 52px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+
+    border: none;
+    border-radius: 30px;
+
+    background: linear-gradient(
+        100deg,
+        #17c9f2,
+        #4778ed,
+        #b52be0
+    );
+
+    color: white;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.login-btn:hover {
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 8px 25px rgba(0, 200, 255, 0.4);
+}
+
+.login-btn:active {
+    transform: scale(0.98);
+}
+
+.login-btn span {
+    font-size: 20px;
+    transition: 0.3s;
+}
+
+.login-btn:hover span {
+    transform: translateX(5px);
+}
+
+/* 14. LOGIN MESSAGE */
+
+.message {
+    text-align: center;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+.message.error {
+    color: #ff9aab;
+}
+
+.message.success {
+    color: #8bffca;
+}
+
+/* 15. DIVIDER */
+
+.divider {
+    display: none;
+}
+
+/* 16. REGISTER LINK */
+
+.register-text {
+    text-align: center;
+
+    color: white;
+    font-size: 12px;
+
+    margin-top: 25px;
+}
+
+.register-text a {
+    color: #79eaff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.register-text a:hover {
+    text-decoration: underline;
+}
+
+/* 17. RESPONSIVE TABLET */
+
+@media (max-width: 900px) {
+    .login-card {
+        max-width: 430px;
+    }
+}
+
+/* 18. RESPONSIVE MOBILE */
+
+@media (max-width: 600px) {
+    .page-container {
+        background-position: center;
+    }
+
+    .login-section {
+        padding: 18px;
+    }
+
+    .login-card {
+        max-width: 100%;
+        padding: 34px 24px;
+    }
+
+    .login-card h2 {
+        font-size: 23px;
+    }
+
+    .subtitle {
+        font-size: 12px;
+    }
+
+    .form-options {
+        font-size: 11px;
+    }
+}
+
+/* 19. SMALL HEIGHT SCREEN */
+
+@media (max-height: 650px) {
+    .login-section {
+        padding-top: 20px;
+        padding-bottom: 20px;
+    }
+
+    .login-card {
+        padding-top: 25px;
+        padding-bottom: 25px;
+    }
+}
+
+/* 20. ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
