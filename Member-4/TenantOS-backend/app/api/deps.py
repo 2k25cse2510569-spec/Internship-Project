@@ -6,7 +6,7 @@ from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
@@ -15,11 +15,14 @@ from app.models import User
 
 DbSession = Annotated[Session, Depends(get_db)]
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+bearer_scheme = HTTPBearer()
 
 
 def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
+    credentials: Annotated[
+        HTTPAuthorizationCredentials,
+        Depends(bearer_scheme),
+    ],
     db: DbSession,
 ) -> User:
     """Validate JWT and return the authenticated user."""
@@ -31,7 +34,7 @@ def get_current_user(
     )
 
     try:
-        payload = decode_access_token(token)
+        payload = decode_access_token(credentials.credentials)
         user_id = UUID(payload["userId"])
         tenant_id = UUID(payload["tenantId"])
     except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
