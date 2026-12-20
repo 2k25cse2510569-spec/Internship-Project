@@ -54,18 +54,30 @@ def create_access_token(user_id: str, tenant_id: str) -> str:
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
-    """Verify a JWT and return its payload."""
+    """Verify a JWT and return its validated payload."""
     payload = jwt.decode(
         token,
         settings.JWT_SECRET_KEY,
         algorithms=[settings.JWT_ALGORITHM],
         options={
-            "require": ["userId", "tenantId", "iat", "exp", "type"]
+            "require": [
+                "userId",
+                "tenantId",
+                "iat",
+                "exp",
+                "type",
+                "jti",
+            ]
         },
     )
 
     if payload.get("type") != "access":
         raise jwt.InvalidTokenError("Invalid token type")
+
+    for claim in ("userId", "tenantId", "jti"):
+        value = payload.get(claim)
+        if not isinstance(value, str) or not value.strip():
+            raise jwt.InvalidTokenError(f"Invalid {claim} claim")
 
     return payload
 

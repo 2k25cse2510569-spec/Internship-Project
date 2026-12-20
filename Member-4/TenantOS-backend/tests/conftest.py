@@ -12,13 +12,21 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.rate_limit import limiter
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import Tenant, User
 
 
-@pytest.fixture()
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
+@pytest.fixture
 def db_session():
     engine = create_engine(
         "sqlite+pysqlite://",

@@ -117,3 +117,120 @@ def test_me_with_valid_token(client):
 
     assert response.status_code == 200
     assert response.json()["email"] == "test@example.com"
+
+def test_login_rejects_invalid_email(client):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "invalid-email",
+            "password": "StrongPass123!",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_login_rejects_empty_password(client):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "test@example.com",
+            "password": "",
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_login_rejects_oversized_password(client):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "test@example.com",
+            "password": "A" * 129,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_login_normalizes_email(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "tenant_name": "Test Company",
+            "tenant_slug": "normalization-company",
+            "full_name": "Test User",
+            "email": "normalize@example.com",
+            "password": "StrongPass123!",
+        },
+    )
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "  NORMALIZE@EXAMPLE.COM  ",
+            "password": "StrongPass123!",
+        },
+    )
+
+    assert response.status_code == 200
+
+def test_me_rejects_malformed_token(client):
+    response = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": "Bearer invalid.token.value"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_me_rejects_tampered_token(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "tenant_name": "JWT Test Company",
+            "tenant_slug": "jwt-test-company",
+            "full_name": "JWT Test User",
+            "email": "jwt-test@example.com",
+            "password": "StrongPass123!",
+        },
+    )
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "jwt-test@example.com",
+            "password": "StrongPass123!",
+        },
+    )
+
+    token = login.json()["access_token"]
+    tampered_token = token[:-5] + "abcde"
+
+    response = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {tampered_token}"},
+    )
+
+    assert response.status_code == 401
+
+def test_login_rate_limit(client):
+    from app.core.rate_limit import limiter
+
+    limiter.reset()
+
+    payload = {
+        "email": "ratelimit@example.com",
+        "password": "WrongPassword123!",
+    }
+
+    responses = [
+        client.post("/api/v1/auth/login", json=payload)
+        for _ in range(6)
+    ]
+
+    assert all(response.status_code == 401 for response in responses[:5])
+    assert responses[5].status_code == 429
+
+    limiter.reset()

@@ -1,7 +1,8 @@
 
 """Authentication API endpoints."""
 from app.api.deps import CurrentUser
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from app.core.rate_limit import limiter
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -39,9 +40,14 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
             detail=str(exc),
         ) from exc
 
-
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def login(
+    request: Request,
+    payload: LoginRequest,
+    db: Session = Depends(get_db),
+):
+
     user = authenticate_user(db, payload.email, payload.password)
 
     if user is None:
