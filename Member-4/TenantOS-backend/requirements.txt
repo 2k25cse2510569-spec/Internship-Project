@@ -21,3 +21,4 @@ slowapi>=0.1.9,<1.0
 
 # --- Database migrations ---
 alembic>=1.13,<2.0
+razorpay>=1.4.2,<2.0
