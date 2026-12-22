@@ -171,3 +171,87 @@ def test_webhook_rejects_unverified_captured_payment(
         )
 
     FakeRazorpayGateway.captured_valid = True
+
+
+def test_billing_lists_are_tenant_isolated(db_session):
+    from app.services import billing_service
+
+    tenant, invoice, payment = create_test_payment(db_session)
+
+    other_tenant = Tenant(
+        name="Other Company",
+        slug="other-company",
+    )
+    db_session.add(other_tenant)
+    db_session.commit()
+
+    assert billing_service.list_invoices(
+        db_session, other_tenant.id
+    ) == []
+
+    assert billing_service.list_payments(
+        db_session, other_tenant.id
+    ) == []
+
+
+def test_other_tenant_cannot_create_payment_order(
+    db_session, monkeypatch
+):
+    from app.services import payment_service
+
+    tenant, invoice, payment = create_test_payment(db_session)
+
+    other_tenant = Tenant(
+        name="Other Company",
+        slug="other-company",
+    )
+    db_session.add(other_tenant)
+    db_session.commit()
+
+    with pytest.raises(ValueError, match="Invoice not found"):
+        payment_service.create_payment_order(
+            db_session,
+            tenant_id=other_tenant.id,
+            invoice_id=invoice.id,
+        )
+
+
+def test_other_tenant_cannot_verify_payment(
+    db_session, monkeypatch
+):
+    tenant, invoice, payment = create_test_payment(db_session)
+
+    other_tenant = Tenant(
+        name="Other Company",
+        slug="other-company",
+    )
+    db_session.add(other_tenant)
+    db_session.commit()
+
+    with pytest.raises(ValueError, match="Payment order not found"):
+        payment_service.verify_and_complete_payment(
+            db_session,
+            tenant_id=other_tenant.id,
+            order_id=payment.gateway_order_id,
+            payment_id="pay_test_123",
+            signature="invalid",
+        )
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("get", "/api/v1/billing/invoices"),
+        ("get", "/api/v1/billing/payments"),
+        ("get", "/api/v1/billing/subscriptions/me"),
+        ("post", "/api/v1/billing/subscriptions"),
+        ("delete", "/api/v1/billing/subscriptions/me"),
+        ("post", "/api/v1/billing/payments/order"),
+        ("post", "/api/v1/billing/payments/verify"),
+    ],
+)
+def test_billing_protected_endpoints_require_authentication(
+    client, method, path
+):
+    response = client.request(method.upper(), path, json={} if method == "post" else None)
+    assert response.status_code == 401
