@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard | Employee Management Portal</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* GLOBAL RESET */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Inter", sans-serif;
+        }
+
+        /* LIGHT BACKGROUND */
+        body {
+            min-height: 100vh;
+            color: #172B4D;
+            background: linear-gradient(135deg, #E8EEF7, #F5F8FC, #DCE8F5);
+        }
+
+        /* HEADER */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 22px 6%;
+            border-bottom: 1px solid #DCE4EF;
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 3px 15px rgba(30, 60, 100, 0.05);
+        }
+
+        .brand {
+            font-size: 22px;
+            font-weight: 800;
+            color: #172B4D;
+        }
+
+        .brand span {
+            color: #2684FF;
+        }
+
+        /* LOGOUT BUTTON */
+        .logout {
+            padding: 11px 20px;
+            border: none;
+            border-radius: 10px;
+            background: #2684FF;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .logout:hover {
+            background: #1265CC;
+            transform: translateY(-2px);
+        }
+
+        /* MAIN CONTENT */
+        main {
+            width: 88%;
+            max-width: 1200px;
+            margin: 45px auto;
+        }
+
+        /* WELCOME SECTION */
+        .welcome {
+            margin-bottom: 30px;
+        }
+
+        .welcome h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #172B4D;
+        }
+
+        .welcome p {
+            color: #64748B;
+        }
+
+        /* PROFILE SECTION */
+        .profile {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        /* COMMON CARD DESIGN */
+        .card {
+            padding: 25px;
+            border: 1px solid #DCE5F0;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 8px 25px rgba(30, 60, 100, 0.06);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(30, 60, 100, 0.12);
+        }
+
+        .card h3 {
+            color: #64748B;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            color: #172B4D;
+            font-size: 17px;
+            overflow-wrap: anywhere;
+        }
+
+        /* EMPLOYEE SERVICES */
+        .section-title {
+            margin-bottom: 18px;
+            font-size: 21px;
+            color: #172B4D;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
+
+        .action-card h3 {
+            margin-bottom: 10px;
+            color: #2684FF;
+        }
+
+        .action-card p {
+            color: #64748B;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* RESPONSIVE DESIGN */
+        @media (max-width: 600px) {
+            .welcome h1 {
+                font-size: 25px;
+            }
+
+            header {
+                padding: 18px 5%;
+            }
+
+            main {
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="brand">Employee<span>Portal</span></div>
+        <button class="logout" id="logoutButton">Logout</button>
+    </header>
+
+    <!-- MAIN DASHBOARD -->
+    <main>
+
+        <!-- WELCOME SECTION -->
+        <section class="welcome">
+            <h1>Welcome, <span id="employeeName">Employee</span>!</h1>
+            <p>Your personal employee dashboard</p>
+        </section>
+
+        <!-- EMPLOYEE PROFILE -->
+        <section class="profile">
+
+            <div class="card">
+                <h3>Employee Name</h3>
+                <p id="profileName">Loading...</p>
+            </div>
+
+            <div class="card">
+                <h3>Email Address</h3>
+                <p id="profileEmail">Loading...</p>
+            </div>
+
+            <div class="card">
+                <h3>Account Role</h3>
+                <p>Employee</p>
+            </div>
+
+        </section>
+
+        <!-- EMPLOYEE SERVICES -->
+        <h2 class="section-title">Employee Services</h2>
+
+        <section class="actions">
+
+            <div class="card action-card">
+                <h3>My Profile</h3>
+                <p>View your personal and professional information.</p>
+            </div>
+
+            <div class="card action-card">
+                <h3>Attendance</h3>
+                <p>Check your attendance and working days.</p>
+            </div>
+
+            <div class="card action-card">
+                <h3>Leave Application</h3>
+                <p>View and manage your leave applications.</p>
+            </div>
+
+            <div class="card action-card">
+                <h3>Company Updates</h3>
+                <p>Stay informed about company announcements.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- AUTHENTICATION AND LOGOUT -->
+    <script>
+        const token = sessionStorage.getItem("authToken");
+        const role = sessionStorage.getItem("userRole");
+        const name = sessionStorage.getItem("userName");
+        const email = sessionStorage.getItem("userEmail");
+
+        if (!token || role !== "employee") {
+            window.location.replace("index.html");
+        } else {
+            document.getElementById("employeeName").textContent =
+                name || "Employee";
+
+            document.getElementById("profileName").textContent =
+                name || "Not available";
+
+            document.getElementById("profileEmail").textContent =
+                email || "Not available";
+        }
+
+        // LOGOUT FUNCTION
+        document.getElementById("logoutButton").addEventListener("click", () => {
+            sessionStorage.clear();
+            window.location.href = "index.html";
+        });
+    </script>
+
+</body>
+
+</html>

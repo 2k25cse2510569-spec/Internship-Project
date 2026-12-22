@@ -2,6 +2,7 @@
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
+
     fullName: {
         type: String,
         required: true,
@@ -23,6 +24,14 @@ const userSchema = new mongoose.Schema({
 
     password: {
         type: String,
+        required: true
+    },
+
+    // User role
+    role: {
+        type: String,
+        enum: ["hr", "employee"],
+        default: "employee",
         required: true
     }
 

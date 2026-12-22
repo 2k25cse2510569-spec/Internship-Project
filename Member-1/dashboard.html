@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internship Portal | Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            color: white;
+            background:
+                linear-gradient(rgba(2, 10, 35, 0.65), rgba(2, 10, 35, 0.75)),
+                url("assets/login-bg.jpg") center/cover fixed;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 22px 6%;
+            background: rgba(5, 20, 55, 0.65);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: 800;
+            color: #62eaff;
+        }
+
+        .logout-btn {
+            padding: 11px 22px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(90deg, #14c8ed, #b326e8);
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .container {
+            width: 88%;
+            max-width: 1150px;
+            margin: 55px auto;
+        }
+
+        .welcome {
+            margin-bottom: 35px;
+        }
+
+        .welcome h1 {
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+
+        .welcome p {
+            color: #cbdcf5;
+            font-size: 16px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        .card {
+            padding: 35px;
+            min-height: 190px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 22px;
+            background: rgba(8, 30, 75, 0.65);
+            backdrop-filter: blur(15px);
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            border-color: #55dcff;
+        }
+
+        .card h2 {
+            font-size: 22px;
+            margin-bottom: 13px;
+            color: #6eeaff;
+        }
+
+        .card p {
+            color: #d4e1f7;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 650px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome h1 {
+                font-size: 27px;
+            }
+
+            .container {
+                width: 92%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">IP | Internship Portal</div>
+        <button class="logout-btn" id="logoutBtn">Logout</button>
+    </nav>
+
+    <main class="container">
+
+        <section class="welcome">
+            <h1>Welcome back, <span id="userName">Student</span>!</h1>
+            <p>Your internship journey starts here. Explore opportunities and build your future.</p>
+        </section>
+
+        <section class="cards">
+
+            <div class="card">
+                <h2>Explore Internships</h2>
+                <p>Discover internship opportunities and find roles that match your skills and interests.</p>
+            </div>
+
+            <div class="card">
+                <h2>My Applications</h2>
+                <p>Track your internship applications and monitor their progress.</p>
+            </div>
+
+            <div class="card">
+                <h2>My Profile</h2>
+                <p>View and manage your personal information and professional details.</p>
+            </div>
+
+            <div class="card">
+                <h2>Career Resources</h2>
+                <p>Prepare for interviews, improve your skills and plan your career.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        // Check whether the user is logged in
+        const token = sessionStorage.getItem("authToken");
+        const userName = sessionStorage.getItem("userName");
+
+        if (!token) {
+            window.location.replace("index.html");
+        } else {
+            document.getElementById("userName").textContent =
+                userName || "Student";
+        }
+
+        // Logout
+        document.getElementById("logoutBtn").addEventListener("click", function () {
+            sessionStorage.clear();
+            window.location.replace("index.html");
+        });
+    </script>
+
+</body>
+
+</html>

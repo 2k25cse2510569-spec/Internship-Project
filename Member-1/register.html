@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Create Account | Internship Portal</title>
 
     <link rel="stylesheet" href="css/style.css">
@@ -99,6 +100,12 @@
             box-shadow: 0 8px 25px rgba(0, 200, 255, 0.3);
         }
 
+        .register-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
         .register-message {
             text-align: center;
             margin-top: 15px;
@@ -134,7 +141,7 @@
             <div class="register-card">
 
                 <div style="text-align:center; color:#69eaff;
-                        font-weight:bold; letter-spacing:3px;">
+                    font-weight:bold; letter-spacing:3px;">
                     JOIN US
                 </div>
 
@@ -146,12 +153,15 @@
 
                 <form id="registerForm">
 
+                    <!-- Full Name -->
                     <label class="register-label" for="fullName">
                         Full Name
                     </label>
 
-                    <input type="text" id="fullName" class="register-input" placeholder="Enter your full name" required>
+                    <input type="text" id="fullName" class="register-input" placeholder="Enter your full name"
+                        minlength="2" required>
 
+                    <!-- Email -->
                     <label class="register-label" for="registerEmail">
                         Email Address
                     </label>
@@ -159,13 +169,15 @@
                     <input type="email" id="registerEmail" class="register-input" placeholder="name@example.com"
                         required>
 
+                    <!-- Phone -->
                     <label class="register-label" for="phone">
                         Phone Number
                     </label>
 
                     <input type="tel" id="phone" class="register-input" placeholder="Enter your phone number"
-                        pattern="[0-9]{10}" maxlength="10" required>
+                        pattern="[0-9]{10}" maxlength="10" inputmode="numeric" required>
 
+                    <!-- Password -->
                     <label class="register-label" for="registerPassword">
                         Password
                     </label>
@@ -173,6 +185,7 @@
                     <input type="password" id="registerPassword" class="register-input" placeholder="Create a password"
                         minlength="8" required>
 
+                    <!-- Confirm Password -->
                     <label class="register-label" for="confirmPassword">
                         Confirm Password
                     </label>
@@ -180,15 +193,22 @@
                     <input type="password" id="confirmPassword" class="register-input"
                         placeholder="Confirm your password" minlength="8" required>
 
+                    <!-- Terms -->
                     <label class="register-check">
+
                         <input type="checkbox" id="terms" required>
+
                         <span>
                             I agree to the
-                            <a href="#" id="termsLink">Terms & Conditions</a>
+                            <a href="#" id="termsLink">
+                                Terms & Conditions
+                            </a>
                             and Privacy Policy.
                         </span>
+
                     </label>
 
+                    <!-- Submit -->
                     <button type="submit" class="register-submit">
                         Create Account →
                     </button>
@@ -208,81 +228,171 @@
 
     </main>
 
-    ript>
-    const registerForm = document.getElementById("registerForm");
-    const registerMessage = document.getElementById("registerMessage");
-    const submitButton = registerForm.querySelector(".register-submit");
 
-    registerForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
+    <!-- REGISTRATION JAVASCRIPT -->
 
-    const fullName = document.getElementById("fullName").value.trim();
-    const email = document.getElementById("registerEmail").value.trim();
-    const phone = document.getElementById("phone").value.trim();
-    const password = document.getElementById("registerPassword").value;
-    const confirmPassword = document.getElementById("confirmPassword").value;
+    <script>
 
-    if (password !== confirmPassword) {
-    registerMessage.style.color = "#ff7777";
-    registerMessage.textContent = "Passwords do not match!";
-    return;
-    }
+        const registerForm = document.getElementById("registerForm");
 
-    if (!/^\d{10}$/.test(phone)) {
-    registerMessage.style.color = "#ff7777";
-    registerMessage.textContent = "Enter a valid 10-digit phone number.";
-    return;
-    }
+        const registerMessage =
+            document.getElementById("registerMessage");
 
-    submitButton.disabled = true;
-    submitButton.textContent = "Creating Account...";
-    registerMessage.style.color = "#ffffff";
-    registerMessage.textContent = "Please wait...";
+        const submitButton =
+            registerForm.querySelector(".register-submit");
 
-    try {
-    const response = await fetch("http://localhost:5000/api/register", {
-    method: "POST",
-    headers: {
-    "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-    fullName,
-    email,
-    phone,
-    password
-    })
-    });
 
-    const result = await response.json();
+        registerForm.addEventListener("submit", async function (event) {
 
-    if (response.ok && result.success) {
-    registerMessage.style.color = "#7dffbd";
-    registerMessage.textContent = "Account created successfully! Redirecting to login...";
+            event.preventDefault();
 
-    registerForm.reset();
+            // Get form values
 
-    setTimeout(() => {
-    window.location.href = "index.html";
-    }, 2000);
+            const fullName =
+                document.getElementById("fullName").value.trim();
 
-    } else {
-    registerMessage.style.color = "#ff7777";
-    registerMessage.textContent = result.message || "Registration failed.";
-    }
+            const email =
+                document.getElementById("registerEmail").value.trim();
 
-    } catch (error) {
-    console.error("Registration error:", error);
+            const phone =
+                document.getElementById("phone").value.trim();
 
-    registerMessage.style.color = "#ff7777";
-    registerMessage.textContent =
-    "Cannot connect to server. Please try again.";
-    } finally {
-    submitButton.disabled = false;
-    submitButton.textContent = "Create Account →";
-    }
-    });
+            const password =
+                document.getElementById("registerPassword").value;
+
+            const confirmPassword =
+                document.getElementById("confirmPassword").value;
+
+
+            // Password validation
+
+            if (password !== confirmPassword) {
+
+                registerMessage.style.color = "#ff7777";
+
+                registerMessage.textContent =
+                    "Passwords do not match!";
+
+                return;
+            }
+
+
+            // Phone validation
+
+            if (!/^\d{10}$/.test(phone)) {
+
+                registerMessage.style.color = "#ff7777";
+
+                registerMessage.textContent =
+                    "Enter a valid 10-digit phone number.";
+
+                return;
+            }
+
+
+            // Loading state
+
+            submitButton.disabled = true;
+
+            submitButton.textContent = "Creating Account...";
+
+            registerMessage.style.color = "#ffffff";
+
+            registerMessage.textContent = "Please wait...";
+
+
+            try {
+
+                console.log("Sending registration request...");
+
+
+                // Send data to backend
+
+                const response = await fetch(
+                    "http://localhost:5000/api/register",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+
+                            fullName: fullName,
+
+                            email: email,
+
+                            phone: phone,
+
+                            password: password
+
+                        })
+                    }
+                );
+
+
+                const result = await response.json();
+
+
+                // Successful registration
+
+                if (response.ok && result.success) {
+
+                    registerMessage.style.color = "#7dffbd";
+
+                    registerMessage.textContent =
+                        "Account created successfully! Redirecting to login...";
+
+                    registerForm.reset();
+
+                    submitButton.textContent = "Success!";
+
+                    setTimeout(function () {
+
+                        window.location.href = "index.html";
+
+                    }, 2000);
+
+                }
+
+                // Registration error
+
+                else {
+
+                    registerMessage.style.color = "#ff7777";
+
+                    registerMessage.textContent =
+                        result.message || "Registration failed.";
+
+                    submitButton.disabled = false;
+
+                    submitButton.textContent = "Create Account →";
+
+                }
+
+            }
+
+            // Server connection error
+
+            catch (error) {
+
+                console.error("Registration error:", error);
+
+                registerMessage.style.color = "#ff7777";
+
+                registerMessage.textContent =
+                    "Cannot connect to server. Please try again.";
+
+                submitButton.disabled = false;
+
+                submitButton.textContent = "Create Account →";
+
+            }
+
+        });
+
     </script>
-
 
 </body>
 

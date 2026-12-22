@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Records | Employee Portal</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Inter", sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #E8EEF7, #F5F8FC, #DCE8F5);
+            color: #172B4D;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 22px 6%;
+            background: white;
+            border-bottom: 1px solid #DCE4EF;
+            box-shadow: 0 3px 15px rgba(30, 60, 100, 0.05);
+        }
+
+        .brand {
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .brand span {
+            color: #2684FF;
+        }
+
+        .back-button {
+            padding: 11px 20px;
+            background: #2684FF;
+            color: white;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .back-button:hover {
+            background: #1265CC;
+        }
+
+        main {
+            width: 88%;
+            max-width: 1200px;
+            margin: 45px auto;
+        }
+
+        .heading {
+            margin-bottom: 25px;
+        }
+
+        .heading h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .heading p {
+            color: #64748B;
+        }
+
+        .summary {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            border: 1px solid #DCE5F0;
+            box-shadow: 0 8px 25px rgba(30, 60, 100, 0.06);
+            margin-bottom: 25px;
+            max-width: 300px;
+        }
+
+        .summary h3 {
+            color: #64748B;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .summary strong {
+            font-size: 30px;
+            color: #2684FF;
+        }
+
+        .records-box {
+            background: white;
+            border: 1px solid #DCE5F0;
+            border-radius: 16px;
+            padding: 25px;
+            overflow-x: auto;
+        }
+
+        .records-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .records-header h2 {
+            font-size: 20px;
+        }
+
+        #searchInput {
+            padding: 12px 15px;
+            border: 1px solid #DCE4EF;
+            border-radius: 9px;
+            outline: none;
+            width: 260px;
+            max-width: 100%;
+        }
+
+        #searchInput:focus {
+            border-color: #2684FF;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th,
+        td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #E8EEF5;
+            font-size: 14px;
+        }
+
+        th {
+            background: #F1F5FA;
+            color: #475569;
+        }
+
+        td {
+            color: #334155;
+        }
+
+        #statusMessage {
+            margin-top: 18px;
+            color: #64748B;
+            font-size: 14px;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                width: 92%;
+                margin: 30px auto;
+            }
+
+            .heading h1 {
+                font-size: 25px;
+            }
+
+            header {
+                padding: 18px 5%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="brand">Employee<span>Portal</span></div>
+        <a href="hr-dashboard.html" class="back-button">Back to Dashboard</a>
+    </header>
+
+    <main>
+
+        <section class="heading">
+            <h1>Employee Records</h1>
+            <p>View and manage company employee information.</p>
+        </section>
+
+        <section class="summary">
+            <h3>Total Employees</h3>
+            <strong id="totalEmployees">0</strong>
+        </section>
+
+        <section class="records-box">
+
+            <div class="records-header">
+                <h2>All Employees</h2>
+
+                <input type="text" id="searchInput" placeholder="Search by name or email...">
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Employee Name</th>
+                        <th>Email Address</th>
+                        <th>Phone Number</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+
+                <tbody id="employeeTable">
+                    <tr>
+                        <td colspan="4">Loading employee records...</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p id="statusMessage">Connecting to server...</p>
+
+        </section>
+
+    </main>
+
+    <script>
+        // =====================================
+        // AUTHENTICATION
+        // =====================================
+
+        const token = sessionStorage.getItem("authToken");
+        const role = sessionStorage.getItem("userRole");
+
+        const employeeTable = document.getElementById("employeeTable");
+        const totalEmployees = document.getElementById("totalEmployees");
+        const searchInput = document.getElementById("searchInput");
+        const statusMessage = document.getElementById("statusMessage");
+
+        let employees = [];
+
+        if (!token || role !== "hr") {
+            window.location.replace("index.html");
+        } else {
+            loadEmployees();
+        }
+
+        // =====================================
+        // FETCH EMPLOYEES FROM MONGODB
+        // =====================================
+
+        async function loadEmployees() {
+
+            try {
+                statusMessage.textContent = "Loading employee records...";
+
+                const response = await fetch(
+                    "http://localhost:5000/api/hr/employees",
+                    {
+                        method: "GET",
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(
+                        result.message || "Unable to load employee records."
+                    );
+                }
+
+                employees = result.employees;
+
+                totalEmployees.textContent = result.totalEmployees;
+
+                displayEmployees(employees);
+
+                statusMessage.textContent =
+                    employees.length + " employee record(s) found.";
+
+            } catch (error) {
+
+                console.error("Employee loading error:", error);
+
+                employeeTable.innerHTML = `
+                    <tr>
+                        <td colspan="4">Unable to load employee records.</td>
+                    </tr>
+                `;
+
+                statusMessage.textContent = error.message;
+            }
+        }
+
+        // =====================================
+        // DISPLAY EMPLOYEE RECORDS
+        // =====================================
+
+        function displayEmployees(employeeList) {
+
+            employeeTable.innerHTML = "";
+
+            if (employeeList.length === 0) {
+
+                employeeTable.innerHTML = `
+                    <tr>
+                        <td colspan="4">No employees found.</td>
+                    </tr>
+                `;
+
+                return;
+            }
+
+            employeeList.forEach(employee => {
+
+                const row = document.createElement("tr");
+
+                const nameCell = document.createElement("td");
+                nameCell.textContent = employee.fullName || "N/A";
+
+                const emailCell = document.createElement("td");
+                emailCell.textContent = employee.email || "N/A";
+
+                const phoneCell = document.createElement("td");
+                phoneCell.textContent = employee.phone || "N/A";
+
+                const roleCell = document.createElement("td");
+                roleCell.textContent = employee.role || "employee";
+
+                row.append(
+                    nameCell,
+                    emailCell,
+                    phoneCell,
+                    roleCell
+                );
+
+                employeeTable.appendChild(row);
+            });
+        }
+
+        // =====================================
+        // SEARCH EMPLOYEES
+        // =====================================
+
+        searchInput.addEventListener("input", function () {
+
+            const searchValue = this.value.trim().toLowerCase();
+
+            const filteredEmployees = employees.filter(employee => {
+
+                const name = (employee.fullName || "").toLowerCase();
+                const email = (employee.email || "").toLowerCase();
+
+                return name.includes(searchValue) ||
+                    email.includes(searchValue);
+            });
+
+            displayEmployees(filteredEmployees);
+
+            statusMessage.textContent =
+                filteredEmployees.length + " matching employee(s) found.";
+        });
+
+    </script>
+
+</body>
+
+</html>
