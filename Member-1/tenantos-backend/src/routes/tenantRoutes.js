@@ -5,6 +5,7 @@ const { AppError } = require("../middleware/errorHandler");
 function createTenantRoutes({
   tenantService,
   attachTenantMetadata,
+  tenantRateLimitMiddleware,
   optionalBoundaryGuard,
   usageLogger,
   adminKeyGuard,
@@ -16,6 +17,7 @@ function createTenantRoutes({
   router.get(
     "/tenant/config",
     attachTenantMetadata,
+    tenantRateLimitMiddleware,
     optionalBoundaryGuard,
     usageLogger,
     (req, res) => {

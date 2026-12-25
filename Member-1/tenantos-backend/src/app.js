@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const { createAttachTenantMetadata, createAttachTenantConnection } = require("./middleware/tenantResolver");
 const { createTenantBoundaryGuard } = require("./middleware/tenantBoundaryGuard");
+const { createTenantRateLimiter } = require("./middleware/tenantRateLimiter");
 const { createUsageLogger } = require("./middleware/usageLogger");
 const { createAdminKeyGuard } = require("./middleware/adminAuth");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
@@ -43,6 +44,7 @@ function createApp({
   connectionManager,
   usageService,
   tenantCache,
+  tenantRateLimiter = null,
   isMasterConnectedFn = () => true,
 }) {
   const app = express();
@@ -59,10 +61,30 @@ function createApp({
         "X-Tenant-Subdomain",
         "X-Internal-Admin-Key",
       ],
+      exposedHeaders: [
+        "X-RateLimit-Limit",
+        "X-RateLimit-Remaining",
+        "X-RateLimit-Reset",
+        "Retry-After",
+      ],
     })
   );
 
   app.use(express.json({ limit: "1mb" }));
+
+  const limiter =
+    tenantRateLimiter ||
+    createTenantRateLimiter({
+      enabled: config.rateLimitEnabled,
+      windowMs: config.rateLimitWindowMs,
+      planLimits: {
+        free: config.rateLimitFree,
+        starter: config.rateLimitStarter,
+        pro: config.rateLimitPro,
+        enterprise: config.rateLimitEnterprise,
+      },
+      cleanupIntervalMs: 0,
+    });
 
   const adminKeyGuard = createAdminKeyGuard({ config });
   const attachTenantMetadata = createAttachTenantMetadata({ tenantService, config });
@@ -94,6 +116,7 @@ function createApp({
       connectionManager,
       tenantCache,
       usageService,
+      tenantRateLimiter: limiter,
       adminKeyGuard,
     })
   );
@@ -103,6 +126,7 @@ function createApp({
     createTenantRoutes({
       tenantService,
       attachTenantMetadata,
+      tenantRateLimitMiddleware: limiter.middleware,
       optionalBoundaryGuard,
       usageLogger,
       adminKeyGuard,
@@ -113,6 +137,7 @@ function createApp({
     "/api/v1/workspace",
     createWorkspaceRoutes({
       attachTenantMetadata,
+      tenantRateLimitMiddleware: limiter.middleware,
       requireBoundaryGuard,
       usageLogger,
       attachTenantConnection,

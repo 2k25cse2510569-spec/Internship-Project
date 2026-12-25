@@ -7,19 +7,27 @@ const { AppError } = require("../middleware/errorHandler");
  * Isolated demo routes proving strict Database-per-Tenant separation.
  * Middleware order matters:
  *   1. attachTenantMetadata (Master DB lookup via cache — no tenant DB pool touched yet)
- *   2. requireBoundaryGuard (JWT tenantId & subdomain check — rejects Tenant A->B with 403)
- *   3. usageLogger (records API usage for Member 2's billing cron)
- *   4. attachTenantConnection (opens/reuses ONLY the verified tenant's isolated DB pool)
+ *   2. tenantRateLimitMiddleware (plan-aware noisy-neighbor guard — rejects bursts with 429)
+ *   3. requireBoundaryGuard (JWT tenantId & subdomain check — rejects Tenant A->B with 403)
+ *   4. usageLogger (records API usage for Member 2's billing cron)
+ *   5. attachTenantConnection (opens/reuses ONLY the verified tenant's isolated DB pool)
  */
 function createWorkspaceRoutes({
   attachTenantMetadata,
+  tenantRateLimitMiddleware,
   requireBoundaryGuard,
   usageLogger,
   attachTenantConnection,
 }) {
   const router = express.Router();
 
-  router.use(attachTenantMetadata, requireBoundaryGuard, usageLogger, attachTenantConnection);
+  router.use(
+    attachTenantMetadata,
+    tenantRateLimitMiddleware,
+    requireBoundaryGuard,
+    usageLogger,
+    attachTenantConnection
+  );
 
   router.get("/context", (req, res) => {
     res.json({

@@ -88,6 +88,21 @@ function loadConfig(overrides = {}) {
       overrides.usageRawLogTtlDays ?? process.env.USAGE_RAW_LOG_TTL_DAYS,
       30
     ),
+    rateLimitEnabled: toBool(
+      overrides.rateLimitEnabled ?? process.env.RATE_LIMIT_ENABLED,
+      true
+    ),
+    rateLimitWindowMs: toInt(
+      overrides.rateLimitWindowMs ?? process.env.RATE_LIMIT_WINDOW_MS,
+      60 * 1000
+    ),
+    rateLimitFree: toInt(overrides.rateLimitFree ?? process.env.RATE_LIMIT_FREE, 60),
+    rateLimitStarter: toInt(overrides.rateLimitStarter ?? process.env.RATE_LIMIT_STARTER, 180),
+    rateLimitPro: toInt(overrides.rateLimitPro ?? process.env.RATE_LIMIT_PRO, 600),
+    rateLimitEnterprise: toInt(
+      overrides.rateLimitEnterprise ?? process.env.RATE_LIMIT_ENTERPRISE,
+      2000
+    ),
     corsAllowedOrigins: overrides.corsAllowedOrigins ?? toList(process.env.CORS_ALLOWED_ORIGINS),
   });
 }

@@ -7,6 +7,7 @@ const { getTenantUsageSummaryModel } = require("./models/master/TenantUsageSumma
 const { getApiUsageLogModel } = require("./models/master/ApiUsageLog");
 const { TenantService } = require("./services/tenantService");
 const { UsageService } = require("./services/usageService");
+const { createTenantRateLimiter } = require("./middleware/tenantRateLimiter");
 const { createApp } = require("./app");
 const { logger } = require("./utils/logger");
 
@@ -50,12 +51,25 @@ async function bootstrap() {
   });
   usageService.startFlushLoop();
 
+  const tenantRateLimiter = createTenantRateLimiter({
+    enabled: config.rateLimitEnabled,
+    windowMs: config.rateLimitWindowMs,
+    planLimits: {
+      free: config.rateLimitFree,
+      starter: config.rateLimitStarter,
+      pro: config.rateLimitPro,
+      enterprise: config.rateLimitEnterprise,
+    },
+  });
+  tenantRateLimiter.startCleanupLoop();
+
   const app = createApp({
     config,
     tenantService,
     connectionManager,
     usageService,
     tenantCache,
+    tenantRateLimiter,
     isMasterConnectedFn: isMasterConnected,
   });
 
@@ -65,6 +79,7 @@ async function bootstrap() {
       baseDomain: config.baseDomain,
       allowTenantHeader: config.allowTenantHeader,
       nodeEnv: config.nodeEnv,
+      rateLimitEnabled: config.rateLimitEnabled,
     });
   });
 
@@ -75,6 +90,7 @@ async function bootstrap() {
     logger.info("Graceful shutdown started", { signal });
 
     server.close();
+    tenantRateLimiter.stopCleanupLoop();
     usageService.stopFlushLoop();
 
     try {

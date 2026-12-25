@@ -1,6 +1,13 @@
 const express = require("express");
 
-function createHealthRoutes({ isMasterConnectedFn, connectionManager, tenantCache, usageService, adminKeyGuard }) {
+function createHealthRoutes({
+  isMasterConnectedFn,
+  connectionManager,
+  tenantCache,
+  usageService,
+  tenantRateLimiter,
+  adminKeyGuard,
+}) {
   const router = express.Router();
 
   router.get("/", (_req, res) => {
@@ -29,6 +36,7 @@ function createHealthRoutes({ isMasterConnectedFn, connectionManager, tenantCach
         pool: connectionManager.getPoolStats(),
         tenantCache: tenantCache ? tenantCache.getStats() : null,
         usageBuffer: usageService ? usageService.getBufferStats() : null,
+        rateLimiter: tenantRateLimiter ? tenantRateLimiter.getStats() : null,
       },
     });
   });
