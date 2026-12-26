@@ -63,6 +63,7 @@ function createTenantBoundaryGuard({ config, required = true } = {}) {
 
     if (!decoded || typeof decoded !== "object" || !decoded.tenantId) {
       logger.audit("MISSING_TENANT_CLAIM_BLOCKED", {
+        requestId: req.requestId || null,
         targetTenantId: req.tenant.id,
         targetSubdomain: req.tenant.subdomain,
         path: req.originalUrl,
@@ -87,6 +88,7 @@ function createTenantBoundaryGuard({ config, required = true } = {}) {
 
     if (tenantIdMismatch || subdomainMismatch) {
       logger.audit("CROSS_TENANT_ACCESS_BLOCKED", {
+        requestId: req.requestId || null,
         tokenTenantId,
         tokenSubdomain,
         targetTenantId: requestTenantId,

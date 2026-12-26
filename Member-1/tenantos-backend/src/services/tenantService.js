@@ -3,17 +3,62 @@ const { toSafeTenantSnapshot } = require("../models/master/Tenant");
 const { deriveTenantDbName, extractDbNameFromUri, isValidDbName } = require("../utils/mongoUri");
 const { encryptSecret } = require("../utils/crypto");
 const { isReservedSubdomain, isValidSubdomainLabel } = require("../utils/subdomain");
+const { logger } = require("../utils/logger");
+
+const DEFAULT_LAST_ACCESS_DEBOUNCE_MS = 5 * 60 * 1000;
 
 /**
  * Manages Tenant records in the Master DB with short-TTL cache coherence
  * and automatic connection eviction on suspension or deletion.
  */
 class TenantService {
-  constructor({ TenantModel, tenantCache, connectionManager, config }) {
+  constructor({
+    TenantModel,
+    tenantCache,
+    connectionManager,
+    config,
+    lastAccessDebounceMs = DEFAULT_LAST_ACCESS_DEBOUNCE_MS,
+    nowFn = () => Date.now(),
+  }) {
     this.TenantModel = TenantModel;
     this.tenantCache = tenantCache;
     this.connectionManager = connectionManager;
     this.config = config;
+    this.lastAccessDebounceMs = lastAccessDebounceMs;
+    this.nowFn = nowFn;
+    this.lastAccessWrites = new Map();
+  }
+
+  /**
+   * Asynchronously updates a tenant's lastAccessedAt timestamp in Master DB,
+   * debounced per subdomain so hot workspaces never spam Master DB writes.
+   */
+  touchLastAccessed(subdomain) {
+    const normalized = String(subdomain || "").trim().toLowerCase();
+    if (!normalized || !this.TenantModel || typeof this.TenantModel.updateOne !== "function") {
+      return false;
+    }
+
+    const now = this.nowFn();
+    const lastWrite = this.lastAccessWrites.get(normalized);
+    if (lastWrite !== undefined && now - lastWrite < this.lastAccessDebounceMs) {
+      return false;
+    }
+
+    this.lastAccessWrites.set(normalized, now);
+    Promise.resolve(
+      this.TenantModel.updateOne(
+        { subdomain: normalized },
+        { $set: { lastAccessedAt: new Date(now) } }
+      )
+    ).catch((err) => {
+      logger.warn("Failed to update tenant lastAccessedAt", {
+        subdomain: normalized,
+        error: err,
+      });
+    });
+
+    return true;
   }
 
   /**

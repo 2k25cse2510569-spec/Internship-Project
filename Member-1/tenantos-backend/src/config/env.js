@@ -107,8 +107,64 @@ function loadConfig(overrides = {}) {
   });
 }
 
+const MONGO_SCHEME_RE = /^mongodb(?:\+srv)?:\/\//i;
+const HEX_64_RE = /^[0-9a-fA-F]{64}$/;
+const PLACEHOLDER_SECRET_RE = /^replace-with-/i;
+
+/**
+ * Validates runtime configuration on startup and fails fast on unsafe settings.
+ * Enforces strict secret and header guardrails in production.
+ */
+function validateConfig(config) {
+  const errors = [];
+
+  if (!config.masterDbUri || !MONGO_SCHEME_RE.test(String(config.masterDbUri).trim())) {
+    errors.push("MASTER_DB_URI must be a valid mongodb:// or mongodb+srv:// connection string.");
+  }
+
+  if (config.encryptionKey && !HEX_64_RE.test(String(config.encryptionKey).trim())) {
+    errors.push("ENCRYPTION_KEY must be a 64-character hex string (32 bytes) when set.");
+  }
+
+  if (config.isProd) {
+    if (
+      !config.jwtSecret ||
+      config.jwtSecret.length < 32 ||
+      PLACEHOLDER_SECRET_RE.test(config.jwtSecret)
+    ) {
+      errors.push(
+        "JWT_SECRET must be set to a strong non-placeholder value (min 32 chars) in production."
+      );
+    }
+
+    if (
+      !config.internalAdminKey ||
+      config.internalAdminKey.length < 16 ||
+      PLACEHOLDER_SECRET_RE.test(config.internalAdminKey)
+    ) {
+      errors.push(
+        "INTERNAL_ADMIN_KEY must be set to a non-placeholder value (min 16 chars) in production."
+      );
+    }
+
+    if (config.allowTenantHeader) {
+      errors.push("ALLOW_TENANT_HEADER must be false in production to prevent header spoofing.");
+    }
+  }
+
+  if (errors.length > 0) {
+    const err = new Error(`Invalid TenantOS configuration:\n- ${errors.join("\n- ")}`);
+    err.code = "INVALID_CONFIG";
+    err.details = errors;
+    throw err;
+  }
+
+  return config;
+}
+
 module.exports = {
   loadConfig,
+  validateConfig,
   toInt,
   toBool,
   toList,

@@ -22,6 +22,7 @@ function errorHandler(err, req, res, _next) {
 
   if (statusCode >= 500) {
     logger.error("Unhandled request error", {
+      requestId: req.requestId || null,
       method: req.method,
       path: req.originalUrl,
       subdomain: req.tenant?.subdomain || null,
@@ -31,6 +32,7 @@ function errorHandler(err, req, res, _next) {
 
   const body = {
     success: false,
+    ...(req.requestId ? { requestId: req.requestId } : {}),
     error: {
       code,
       message,

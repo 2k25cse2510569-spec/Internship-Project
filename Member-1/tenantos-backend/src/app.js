@@ -5,6 +5,7 @@ const { createTenantBoundaryGuard } = require("./middleware/tenantBoundaryGuard"
 const { createTenantRateLimiter } = require("./middleware/tenantRateLimiter");
 const { createUsageLogger } = require("./middleware/usageLogger");
 const { createAdminKeyGuard } = require("./middleware/adminAuth");
+const { requestIdMiddleware } = require("./middleware/requestId");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 const { createHealthRoutes } = require("./routes/healthRoutes");
 const { createTenantRoutes } = require("./routes/tenantRoutes");
@@ -50,6 +51,7 @@ function createApp({
   const app = express();
 
   app.disable("x-powered-by");
+  app.use(requestIdMiddleware);
 
   app.use(
     cors({
@@ -60,8 +62,10 @@ function createApp({
         "Authorization",
         "X-Tenant-Subdomain",
         "X-Internal-Admin-Key",
+        "X-Request-Id",
       ],
       exposedHeaders: [
+        "X-Request-Id",
         "X-RateLimit-Limit",
         "X-RateLimit-Remaining",
         "X-RateLimit-Reset",

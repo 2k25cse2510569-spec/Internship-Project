@@ -66,6 +66,9 @@ function createAttachTenantMetadata({ tenantService, config }) {
 
     req.tenantSource = resolved.source;
     req.tenant = tenantService.toPublicSnapshot(internalTenant);
+    if (typeof tenantService.touchLastAccessed === "function") {
+      tenantService.touchLastAccessed(internalTenant.subdomain);
+    }
     // Keep internal record on a non-enumerable Symbol-like internal prop for connection opening only
     Object.defineProperty(req, "_internalTenantRecord", {
       value: internalTenant,

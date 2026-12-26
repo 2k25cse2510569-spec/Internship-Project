@@ -1,4 +1,4 @@
-const { loadConfig } = require("./config/env");
+const { loadConfig, validateConfig } = require("./config/env");
 const { connectMasterDb, closeMasterDb, isMasterConnected } = require("./db/masterConnection");
 const { TenantCache } = require("./db/tenantCache");
 const { TenantConnectionManager } = require("./db/connectionManager");
@@ -12,7 +12,7 @@ const { createApp } = require("./app");
 const { logger } = require("./utils/logger");
 
 async function bootstrap() {
-  const config = loadConfig();
+  const config = validateConfig(loadConfig());
 
   const masterConn = await connectMasterDb(config);
   const TenantModel = getTenantModel(masterConn);

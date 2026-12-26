@@ -92,6 +92,7 @@ function createTenantRateLimiter({
       res.setHeader("Retry-After", String(resetSeconds));
 
       logger.audit("TENANT_RATE_LIMITED", {
+        requestId: req.requestId || null,
         tenantId: req.tenant.id,
         subdomain: key,
         plan: req.tenant.plan || "free",
