@@ -48,9 +48,30 @@ class Settings(BaseSettings):
 
     @field_validator("JWT_SECRET_KEY")
     @classmethod
-    def validate_jwt_secret(cls, value: str) -> str:
-        if value and len(value) < 32:
+    def validate_jwt_secret(cls, value: str, info) -> str:
+        environment = str(info.data.get("APP_ENV", "development")).lower()
+
+        if environment == "production":
+            if not value or not value.strip():
+                raise ValueError("JWT_SECRET_KEY is required in production")
+
+            placeholders = {
+                "change_me",
+                "changeme",
+                "secret",
+                "your-secret-key",
+                "your_jwt_secret",
+            }
+
+            if value.strip().lower() in placeholders:
+                raise ValueError("JWT_SECRET_KEY cannot use a placeholder secret in production")
+
+            if len(value) < 32:
+                raise ValueError("JWT_SECRET_KEY must be at least 32 characters in production")
+
+        elif value and len(value) < 32:
             raise ValueError("JWT_SECRET_KEY must be at least 32 characters")
+
         return value
 
     @field_validator("JWT_ALGORITHM")

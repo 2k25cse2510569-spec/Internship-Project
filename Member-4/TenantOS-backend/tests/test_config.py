@@ -24,3 +24,38 @@ def test_database_url_override():
 def test_cors_origins_parsing():
     s = Settings(_env_file=None, CORS_ORIGINS="http://a.com, http://b.com ,")
     assert s.cors_origins_list == ["http://a.com", "http://b.com"]
+
+import pytest
+
+
+def test_production_rejects_empty_jwt_secret():
+    with pytest.raises(ValueError, match="required in production"):
+        Settings(_env_file=None, APP_ENV="production", JWT_SECRET_KEY="")
+
+
+def test_production_rejects_short_jwt_secret():
+    with pytest.raises(ValueError, match="at least 32 characters"):
+        Settings(_env_file=None, APP_ENV="production", JWT_SECRET_KEY="short")
+
+
+def test_production_accepts_valid_jwt_secret():
+    s = Settings(
+        _env_file=None,
+        APP_ENV="production",
+        JWT_SECRET_KEY="a" * 32,
+    )
+    assert s.JWT_SECRET_KEY == "a" * 32
+
+
+def test_production_rejects_placeholder_jwt_secret():
+    with pytest.raises(ValueError, match="placeholder"):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            JWT_SECRET_KEY="change_me",
+        )
+
+
+def test_development_allows_empty_jwt_secret():
+    s = Settings(_env_file=None, APP_ENV="development", JWT_SECRET_KEY="")
+    assert s.JWT_SECRET_KEY == ""
