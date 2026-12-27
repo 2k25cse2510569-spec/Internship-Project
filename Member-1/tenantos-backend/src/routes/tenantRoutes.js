@@ -67,6 +67,30 @@ function createTenantRoutes({
     });
   });
 
+  // Soft-offboard tenant: suspends access, evicts pool, clears cache (preserves DB for compliance)
+  router.delete("/master/tenants/:subdomain", adminKeyGuard, async (req, res) => {
+    const result = await tenantService.offboardTenant(req.params.subdomain, {
+      requestId: req.requestId || null,
+    });
+    res.json({
+      success: true,
+      message: "Tenant offboarded (suspended, cache invalidated, DB pool evicted; database preserved).",
+      data: result.tenant,
+      poolEvicted: result.poolEvicted,
+    });
+  });
+
+  router.post("/master/tenants/:subdomain/reactivate", adminKeyGuard, async (req, res) => {
+    const reactivated = await tenantService.reactivateTenant(req.params.subdomain, {
+      requestId: req.requestId || null,
+    });
+    res.json({
+      success: true,
+      message: "Tenant reactivated successfully.",
+      data: reactivated,
+    });
+  });
+
   return router;
 }
 

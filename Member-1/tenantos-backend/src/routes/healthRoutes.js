@@ -2,6 +2,7 @@ const express = require("express");
 
 function createHealthRoutes({
   isMasterConnectedFn,
+  isShuttingDownFn = () => false,
   connectionManager,
   tenantCache,
   usageService,
@@ -9,6 +10,31 @@ function createHealthRoutes({
   adminKeyGuard,
 }) {
   const router = express.Router();
+
+  // Lightweight process liveness probe (zero DB calls)
+  router.get("/live", (_req, res) => {
+    res.status(200).json({
+      success: true,
+      status: "alive",
+      uptimeSeconds: Math.floor(process.uptime()),
+    });
+  });
+
+  // Readiness probe: ready only when Master DB is connected and server is not draining
+  router.get("/ready", (_req, res) => {
+    const masterConnected = isMasterConnectedFn();
+    const shuttingDown = isShuttingDownFn();
+    const ready = masterConnected && !shuttingDown;
+
+    res.status(ready ? 200 : 503).json({
+      success: ready,
+      status: shuttingDown ? "draining" : masterConnected ? "ready" : "not_ready",
+      checks: {
+        masterDb: masterConnected,
+        acceptingTraffic: !shuttingDown,
+      },
+    });
+  });
 
   router.get("/", (_req, res) => {
     const masterConnected = isMasterConnectedFn();

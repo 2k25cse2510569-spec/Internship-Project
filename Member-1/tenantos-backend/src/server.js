@@ -63,6 +63,8 @@ async function bootstrap() {
   });
   tenantRateLimiter.startCleanupLoop();
 
+  let shuttingDown = false;
+
   const app = createApp({
     config,
     tenantService,
@@ -71,6 +73,7 @@ async function bootstrap() {
     tenantCache,
     tenantRateLimiter,
     isMasterConnectedFn: isMasterConnected,
+    isShuttingDownFn: () => shuttingDown,
   });
 
   const server = app.listen(config.port, () => {
@@ -83,7 +86,6 @@ async function bootstrap() {
     });
   });
 
-  let shuttingDown = false;
   async function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;

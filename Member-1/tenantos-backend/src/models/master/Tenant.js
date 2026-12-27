@@ -113,6 +113,10 @@ const tenantSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    offboardedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -150,6 +154,8 @@ function toSafeTenantSnapshot(doc, options = {}) {
       faviconUrl: raw.branding?.faviconUrl || "",
     }),
     featureFlags: Object.freeze(flagsObj),
+    lastAccessedAt: raw.lastAccessedAt || null,
+    offboardedAt: raw.offboardedAt || null,
   };
 
   if (options.includeInternal) {

@@ -47,6 +47,7 @@ function createApp({
   tenantCache,
   tenantRateLimiter = null,
   isMasterConnectedFn = () => true,
+  isShuttingDownFn = () => false,
 }) {
   const app = express();
 
@@ -117,6 +118,7 @@ function createApp({
     "/health",
     createHealthRoutes({
       isMasterConnectedFn,
+      isShuttingDownFn,
       connectionManager,
       tenantCache,
       usageService,

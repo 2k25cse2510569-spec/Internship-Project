@@ -100,19 +100,25 @@ Request (acme.localhost:5000)
 
 | Method | Path | Protection | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/health` | Public | Liveness check + Master DB & pool summary |
-| `GET` | `/health/pool` | `x-internal-admin-key` | Detailed pool stats, LRU evictions, cache hit rate & usage buffer |
+| `GET` | `/health` | Public | Summary check + Master DB & pool counts |
+| `GET` | `/health/live` | Public | Lightweight process liveness probe (zero DB calls) |
+| `GET` | `/health/ready` | Public | Readiness probe (`503` if Master DB down or shutting down) |
+| `GET` | `/health/pool` | `x-internal-admin-key` | Pool stats, LRU evictions, cache hit rate, rate limiter & usage buffer |
 | `GET` | `/api/v1/tenant/config` | Wildcard subdomain | Public tenant branding & feature flags (**Member 3**) |
 | `GET` | `/api/v1/master/tenants` | `x-internal-admin-key` | List all tenants in Master DB |
 | `POST` | `/api/v1/master/tenants` | `x-internal-admin-key` | Provision a new tenant in Master DB |
 | `GET` | `/api/v1/master/tenants/:subdomain` | `x-internal-admin-key` | Get safe tenant snapshot by subdomain |
 | `PATCH` | `/api/v1/master/tenants/:subdomain` | `x-internal-admin-key` | Update plan/branding/status (auto-evicts pool if suspended) |
+| `DELETE` | `/api/v1/master/tenants/:subdomain` | `x-internal-admin-key` | Soft-offboard tenant (suspends, evicts pool, preserves DB) |
+| `POST` | `/api/v1/master/tenants/:subdomain/reactivate` | `x-internal-admin-key` | Reactivate a suspended/offboarded tenant |
 | `GET` | `/api/v1/workspace/context` | Subdomain + Bearer JWT | Confirms resolved tenant, JWT context & active DB name |
 | `GET` | `/api/v1/workspace/items` | Subdomain + Bearer JWT | Lists isolated items from tenant's own database |
 | `POST` | `/api/v1/workspace/items` | Subdomain + Bearer JWT | Creates an item in tenant's own database |
 | `DELETE` | `/api/v1/workspace/items/:id` | Subdomain + Bearer JWT | Deletes an item from tenant's own database |
 | `GET` | `/api/v1/admin/usage` | `x-internal-admin-key` | Hourly usage buckets (`?subdomain=&unsyncedOnly=true`) (**Member 2**) |
 | `POST` | `/api/v1/admin/usage/flush` | `x-internal-admin-key` | Force flush in-memory usage buffer to Master DB |
+
+> **Built-in hardening:** Every response includes `X-Request-Id` for log/audit correlation, startup validates environment settings (`validateConfig`), `lastAccessedAt` updates are debounced per tenant, and tenant routes apply plan-aware noisy-neighbor rate limiting (`RATE_LIMIT_*` env vars).
 
 ### Quick Manual Tests (`*.localhost`)
 

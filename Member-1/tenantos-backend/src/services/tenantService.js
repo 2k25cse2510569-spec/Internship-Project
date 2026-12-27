@@ -217,6 +217,74 @@ class TenantService {
 
     return toSafeTenantSnapshot(updated);
   }
+
+  /**
+   * Soft-offboards a tenant (GDPR/SOC2-safe): marks status suspended, records offboardedAt,
+   * invalidates metadata cache, and immediately closes its isolated DB connection pool.
+   * Never drops the underlying tenant database automatically.
+   */
+  async offboardTenant(subdomain, { requestId = null } = {}) {
+    const normalized = String(subdomain || "").trim().toLowerCase();
+    const offboardedAt = new Date(this.nowFn());
+
+    const updated = await this.TenantModel.findOneAndUpdate(
+      { subdomain: normalized },
+      { $set: { status: "suspended", offboardedAt } },
+      { new: true, runValidators: true }
+    ).lean();
+
+    if (!updated) {
+      throw new AppError(404, "TENANT_NOT_FOUND", `Tenant "${normalized}" was not found.`);
+    }
+
+    this.tenantCache.invalidate(normalized);
+    let poolEvicted = false;
+    if (this.connectionManager) {
+      poolEvicted = await this.connectionManager.closeTenantConnection(normalized);
+    }
+
+    logger.audit("TENANT_OFFBOARDED", {
+      requestId,
+      tenantId: String(updated._id || updated.id),
+      subdomain: normalized,
+      dbName: updated.dbName,
+      poolEvicted,
+    });
+
+    return {
+      tenant: toSafeTenantSnapshot(updated),
+      poolEvicted,
+    };
+  }
+
+  /**
+   * Reactivates a previously suspended/offboarded tenant and clears cache so the
+   * next request opens a fresh isolated DB connection pool.
+   */
+  async reactivateTenant(subdomain, { requestId = null } = {}) {
+    const normalized = String(subdomain || "").trim().toLowerCase();
+
+    const updated = await this.TenantModel.findOneAndUpdate(
+      { subdomain: normalized },
+      { $set: { status: "active", offboardedAt: null } },
+      { new: true, runValidators: true }
+    ).lean();
+
+    if (!updated) {
+      throw new AppError(404, "TENANT_NOT_FOUND", `Tenant "${normalized}" was not found.`);
+    }
+
+    this.tenantCache.invalidate(normalized);
+
+    logger.audit("TENANT_REACTIVATED", {
+      requestId,
+      tenantId: String(updated._id || updated.id),
+      subdomain: normalized,
+      dbName: updated.dbName,
+    });
+
+    return toSafeTenantSnapshot(updated);
+  }
 }
 
 module.exports = {
