@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { logger } = require("../utils/logger");
+const { AppError } = require("../middleware/errorHandler");
 
 function truncateToUtcHour(date) {
   const d = date instanceof Date ? new Date(date.getTime()) : new Date(date);
@@ -205,16 +206,139 @@ class UsageService {
   async getUsageSummary({ subdomain, from, to, unsyncedOnly = false } = {}) {
     if (!this.UsageSummaryModel) return [];
 
+    const filter = this._buildUsageFilter({ subdomain, from, to, unsyncedOnly });
+    return this.UsageSummaryModel.find(filter).sort({ windowStart: -1 }).limit(500).lean();
+  }
+
+  _buildUsageFilter({ subdomain, from, to, unsyncedOnly = false } = {}) {
     const filter = {};
-    if (subdomain) filter.subdomain = String(subdomain).toLowerCase();
+    if (subdomain) filter.subdomain = String(subdomain).trim().toLowerCase();
     if (unsyncedOnly) filter.syncedToBilling = false;
+
     if (from || to) {
       filter.windowStart = {};
-      if (from) filter.windowStart.$gte = new Date(from);
-      if (to) filter.windowStart.$lte = new Date(to);
+      if (from) {
+        const fromDate = new Date(from);
+        if (Number.isNaN(fromDate.getTime())) {
+          throw new AppError(400, "INVALID_DATE_RANGE", `Invalid "from" date: "${from}".`);
+        }
+        filter.windowStart.$gte = fromDate;
+      }
+      if (to) {
+        const toDate = new Date(to);
+        if (Number.isNaN(toDate.getTime())) {
+          throw new AppError(400, "INVALID_DATE_RANGE", `Invalid "to" date: "${to}".`);
+        }
+        filter.windowStart.$lte = toDate;
+      }
     }
 
-    return this.UsageSummaryModel.find(filter).sort({ windowStart: -1 }).limit(500).lean();
+    return filter;
+  }
+
+  /**
+   * Aggregates hourly usage buckets into per-tenant billing totals via MongoDB
+   * aggregation pipeline ($match -> $group -> $project -> $sort).
+   */
+  async getTenantTotals({ from, to, unsyncedOnly = false } = {}) {
+    if (!this.UsageSummaryModel || typeof this.UsageSummaryModel.aggregate !== "function") {
+      return [];
+    }
+
+    const match = this._buildUsageFilter({ from, to, unsyncedOnly });
+    return this.UsageSummaryModel.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: "$subdomain",
+          tenantId: { $first: "$tenantId" },
+          bucketCount: { $sum: 1 },
+          totalRequests: { $sum: "$requestCount" },
+          status2xx: { $sum: "$status2xx" },
+          status4xx: { $sum: "$status4xx" },
+          status5xx: { $sum: "$status5xx" },
+          totalResponseTimeMs: { $sum: "$totalResponseTimeMs" },
+          firstWindow: { $min: "$windowStart" },
+          lastWindow: { $max: "$windowStart" },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          subdomain: "$_id",
+          tenantId: 1,
+          bucketCount: 1,
+          totalRequests: 1,
+          status2xx: 1,
+          status4xx: 1,
+          status5xx: 1,
+          avgResponseTimeMs: {
+            $cond: [
+              { $gt: ["$totalRequests", 0] },
+              { $round: [{ $divide: ["$totalResponseTimeMs", "$totalRequests"] }, 2] },
+              0,
+            ],
+          },
+          errorRate: {
+            $cond: [
+              { $gt: ["$totalRequests", 0] },
+              {
+                $round: [
+                  { $divide: [{ $add: ["$status4xx", "$status5xx"] }, "$totalRequests"] },
+                  4,
+                ],
+              },
+              0,
+            ],
+          },
+          firstWindow: 1,
+          lastWindow: 1,
+        },
+      },
+      { $sort: { totalRequests: -1, subdomain: 1 } },
+    ]);
+  }
+
+  /**
+   * Idempotently marks hourly usage buckets as synced to Stripe billing.
+   * Only updates buckets where syncedToBilling is currently false.
+   */
+  async markBucketsSynced(bucketIds) {
+    if (!Array.isArray(bucketIds) || bucketIds.length === 0) {
+      throw new AppError(400, "INVALID_BUCKET_IDS", "bucketIds must be a non-empty array.");
+    }
+    if (bucketIds.length > 500) {
+      throw new AppError(
+        400,
+        "TOO_MANY_BUCKET_IDS",
+        "A maximum of 500 bucketIds may be acknowledged per request."
+      );
+    }
+
+    const validIds = [];
+    for (const rawId of bucketIds) {
+      const id = String(rawId || "").trim();
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        throw new AppError(400, "INVALID_BUCKET_IDS", `Invalid ObjectId in bucketIds: "${id}".`);
+      }
+      validIds.push(new mongoose.Types.ObjectId(id));
+    }
+
+    if (!this.UsageSummaryModel || typeof this.UsageSummaryModel.updateMany !== "function") {
+      return { matchedCount: 0, modifiedCount: 0 };
+    }
+
+    const syncedAt = new Date();
+    const result = await this.UsageSummaryModel.updateMany(
+      { _id: { $in: validIds }, syncedToBilling: false },
+      { $set: { syncedToBilling: true, syncedAt } }
+    );
+
+    return {
+      matchedCount: result?.matchedCount ?? 0,
+      modifiedCount: result?.modifiedCount ?? 0,
+      syncedAt,
+    };
   }
 
   getBufferStats() {

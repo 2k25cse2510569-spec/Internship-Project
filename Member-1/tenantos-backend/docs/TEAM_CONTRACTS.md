@@ -30,7 +30,17 @@ After `attachTenantMetadata`, `requireBoundaryGuard`, and `attachTenantConnectio
 - `req.getTenantModel(modelName, schema)`: compiles or reuses a Mongoose model bound to **that tenant's connection** (never use global `mongoose.model(...)`!).
 
 ### 3. Metered Billing Usage Feed (Stripe Cron)
-- **HTTP endpoint:** `GET /api/v1/admin/usage?unsyncedOnly=true` (header `x-internal-admin-key`).
+- **List unsynced hourly buckets:** `GET /api/v1/admin/usage?unsyncedOnly=true&from=<iso>&to=<iso>` (header `x-internal-admin-key`).
+- **Aggregated per-tenant totals:** `GET /api/v1/admin/usage/totals?unsyncedOnly=true&from=<iso>&to=<iso>` (returns `totalRequests`, `avgResponseTimeMs`, `errorRate`, `firstWindow`, `lastWindow` via MongoDB aggregation pipeline).
+- **Acknowledge synced buckets (idempotent):**
+  ```http
+  POST /api/v1/admin/usage/ack
+  x-internal-admin-key: <key>
+  Content-Type: application/json
+
+  { "bucketIds": ["6600...0001", "6600...0002"] }
+  ```
+- **Force buffer flush:** `POST /api/v1/admin/usage/flush`.
 - **Master DB collection:** `tenantusagesummaries` (schema in `src/models/master/TenantUsageSummary.js`):
   - Unique key: `{ subdomain, windowStart }` (UTC hour bucket)
   - Counters: `requestCount`, `status2xx`, `status4xx`, `status5xx`, `totalResponseTimeMs`

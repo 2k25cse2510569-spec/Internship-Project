@@ -25,6 +25,30 @@ function createUsageRoutes({ usageService, adminKeyGuard }) {
     });
   });
 
+  router.get("/totals", async (req, res) => {
+    const { from, to, unsyncedOnly } = req.query;
+    const totals = await usageService.getTenantTotals({
+      from,
+      to,
+      unsyncedOnly: unsyncedOnly === "true",
+    });
+
+    res.json({
+      success: true,
+      count: totals.length,
+      data: totals,
+    });
+  });
+
+  router.post("/ack", async (req, res) => {
+    const result = await usageService.markBucketsSynced(req.body?.bucketIds);
+    res.json({
+      success: true,
+      message: "Usage buckets marked as synced to billing.",
+      data: result,
+    });
+  });
+
   router.post("/flush", async (_req, res) => {
     const result = await usageService.flush();
     res.json({

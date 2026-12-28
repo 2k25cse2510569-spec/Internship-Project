@@ -115,7 +115,9 @@ Request (acme.localhost:5000)
 | `GET` | `/api/v1/workspace/items` | Subdomain + Bearer JWT | Lists isolated items from tenant's own database |
 | `POST` | `/api/v1/workspace/items` | Subdomain + Bearer JWT | Creates an item in tenant's own database |
 | `DELETE` | `/api/v1/workspace/items/:id` | Subdomain + Bearer JWT | Deletes an item from tenant's own database |
-| `GET` | `/api/v1/admin/usage` | `x-internal-admin-key` | Hourly usage buckets (`?subdomain=&unsyncedOnly=true`) (**Member 2**) |
+| `GET` | `/api/v1/admin/usage` | `x-internal-admin-key` | Hourly usage buckets (`?subdomain=&from=&to=&unsyncedOnly=true`) (**Member 2**) |
+| `GET` | `/api/v1/admin/usage/totals` | `x-internal-admin-key` | Aggregated per-tenant billing totals (`$group` pipeline, avg latency & error rate) |
+| `POST` | `/api/v1/admin/usage/ack` | `x-internal-admin-key` | Idempotently mark usage buckets as synced to Stripe billing |
 | `POST` | `/api/v1/admin/usage/flush` | `x-internal-admin-key` | Force flush in-memory usage buffer to Master DB |
 
 > **Built-in hardening:** Every response includes `X-Request-Id` for log/audit correlation, startup validates environment settings (`validateConfig`), `lastAccessedAt` updates are debounced per tenant, and tenant routes apply plan-aware noisy-neighbor rate limiting (`RATE_LIMIT_*` env vars).
