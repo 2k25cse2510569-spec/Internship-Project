@@ -234,3 +234,36 @@ def test_login_rate_limit(client):
     assert responses[5].status_code == 429
 
     limiter.reset()
+
+def test_logout_success(client):
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "tenant_name": "Logout Company",
+            "tenant_slug": "logout-company",
+            "full_name": "Logout User",
+            "email": "logout@example.com",
+            "password": "StrongPass123!",
+        },
+    )
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "logout@example.com",
+            "password": "StrongPass123!",
+        },
+    )
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    logout = client.post("/api/v1/auth/logout", headers=headers)
+    assert logout.status_code == 204
+
+    me = client.get("/api/v1/auth/me", headers=headers)
+    assert me.status_code == 401
+
+
+def test_logout_without_token(client):
+    response = client.post("/api/v1/auth/logout")
+    assert response.status_code == 401

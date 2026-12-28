@@ -5,6 +5,15 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from app.core.rate_limit import limiter
 from sqlalchemy.orm import Session
 
+
+from datetime import datetime, timezone
+from fastapi import Response
+from fastapi.security import HTTPAuthorizationCredentials
+from app.models import RevokedToken
+from app.api.deps import bearer_scheme
+from app.core.security import decode_access_token
+
+
 from app.api.deps import get_db
 from app.core.security import create_access_token
 from app.schemas.auth import (
@@ -73,4 +82,27 @@ def get_me(current_user: CurrentUser):
     """Return the currently authenticated user."""
     return current_user
 
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    current_user: CurrentUser,
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    payload = decode_access_token(credentials.credentials)
 
+    revoked = db.query(RevokedToken).filter(
+        RevokedToken.jti == payload["jti"]
+    ).first()
+
+    if revoked is None:
+        db.add(
+            RevokedToken(
+                jti=payload["jti"],
+                expires_at=datetime.fromtimestamp(
+                    payload["exp"], tz=timezone.utc
+                ),
+            )
+        )
+        db.commit()
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

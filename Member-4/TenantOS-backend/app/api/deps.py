@@ -1,4 +1,3 @@
-
 """Shared API dependencies."""
 
 from typing import Annotated
@@ -11,10 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
 from app.db.session import get_db
-from app.models import User
+from app.models import User, RevokedToken
 
 DbSession = Annotated[Session, Depends(get_db)]
-
 bearer_scheme = HTTPBearer()
 
 
@@ -38,6 +36,14 @@ def get_current_user(
         user_id = UUID(payload["userId"])
         tenant_id = UUID(payload["tenantId"])
     except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
+        raise credentials_error
+
+    revoked = (
+        db.query(RevokedToken)
+        .filter(RevokedToken.jti == payload["jti"])
+        .first()
+    )
+    if revoked is not None:
         raise credentials_error
 
     user = (
