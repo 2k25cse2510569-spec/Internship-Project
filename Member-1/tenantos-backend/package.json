@@ -9,6 +9,7 @@
     "dev": "node --watch src/server.js",
     "seed": "node scripts/seedTenants.js",
     "audit": "node scripts/securityAudit.js",
+    "check:env": "node scripts/checkEnv.js",
     "test": "node --test tests/*.test.js"
   },
   "keywords": [
