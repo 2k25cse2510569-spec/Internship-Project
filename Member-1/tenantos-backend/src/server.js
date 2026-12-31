@@ -22,6 +22,7 @@ async function bootstrap() {
     : null;
 
   const tenantCache = new TenantCache(config.tenantCacheTtlMs);
+  tenantCache.startCleanupLoop();
   const connectionManager = new TenantConnectionManager({
     masterDbUri: config.masterDbUri,
     masterDbName: masterConn.name,
@@ -92,6 +93,7 @@ async function bootstrap() {
     logger.info("Graceful shutdown started", { signal });
 
     server.close();
+    tenantCache.stopCleanupLoop();
     tenantRateLimiter.stopCleanupLoop();
     usageService.stopFlushLoop();
 

@@ -111,6 +111,8 @@ Request (acme.localhost:5000)
 | `PATCH` | `/api/v1/master/tenants/:subdomain` | `x-internal-admin-key` | Update plan/branding/status (auto-evicts pool if suspended) |
 | `DELETE` | `/api/v1/master/tenants/:subdomain` | `x-internal-admin-key` | Soft-offboard tenant (suspends, evicts pool, preserves DB) |
 | `POST` | `/api/v1/master/tenants/:subdomain/reactivate` | `x-internal-admin-key` | Reactivate a suspended/offboarded tenant |
+| `POST` | `/api/v1/master/tenants/:subdomain/evict` | `x-internal-admin-key` | Force-close a tenant's DB pool & clear its cache (no suspension) |
+| `POST` | `/api/v1/master/cache/clear` | `x-internal-admin-key` | Flush all cached tenant metadata entries |
 | `GET` | `/api/v1/workspace/context` | Subdomain + Bearer JWT | Confirms resolved tenant, JWT context & active DB name |
 | `GET` | `/api/v1/workspace/items` | Subdomain + Bearer JWT | Lists isolated items from tenant's own database |
 | `POST` | `/api/v1/workspace/items` | Subdomain + Bearer JWT | Creates an item in tenant's own database |

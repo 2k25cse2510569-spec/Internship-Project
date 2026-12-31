@@ -91,6 +91,30 @@ function createTenantRoutes({
     });
   });
 
+  // Force-close a tenant's active DB pool & clear its cache (without suspending)
+  router.post("/master/tenants/:subdomain/evict", adminKeyGuard, async (req, res) => {
+    const result = await tenantService.evictTenantPool(req.params.subdomain, {
+      requestId: req.requestId || null,
+    });
+    res.json({
+      success: true,
+      message: "Tenant pool eviction processed.",
+      data: result,
+    });
+  });
+
+  // Clear all cached tenant metadata entries immediately
+  router.post("/master/cache/clear", adminKeyGuard, (req, res) => {
+    const result = tenantService.clearTenantCache({
+      requestId: req.requestId || null,
+    });
+    res.json({
+      success: true,
+      message: "Tenant metadata cache cleared.",
+      data: result,
+    });
+  });
+
   return router;
 }
 

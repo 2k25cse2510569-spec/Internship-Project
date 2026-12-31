@@ -285,6 +285,37 @@ class TenantService {
 
     return toSafeTenantSnapshot(updated);
   }
+
+  /**
+   * Invalidates a tenant's metadata cache and closes its active Mongoose pool
+   * without suspending the tenant (useful after credential/cluster rotation).
+   */
+  async evictTenantPool(subdomain, { requestId = null } = {}) {
+    const normalized = String(subdomain || "").trim().toLowerCase();
+    const cacheInvalidated = this.tenantCache ? Boolean(this.tenantCache.invalidate(normalized)) : false;
+    const poolEvicted = this.connectionManager
+      ? await this.connectionManager.closeTenantConnection(normalized)
+      : false;
+
+    logger.audit("TENANT_POOL_EVICTED", {
+      requestId,
+      subdomain: normalized,
+      cacheInvalidated,
+      poolEvicted,
+    });
+
+    return {
+      subdomain: normalized,
+      cacheInvalidated,
+      poolEvicted,
+    };
+  }
+
+  clearTenantCache({ requestId = null } = {}) {
+    const cleared = this.tenantCache ? this.tenantCache.clear() : 0;
+    logger.audit("TENANT_CACHE_CLEARED", { requestId, cleared });
+    return { cleared };
+  }
 }
 
 module.exports = {
