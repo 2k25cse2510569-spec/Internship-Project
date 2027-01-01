@@ -61,6 +61,14 @@ def create_payment_order(
         receipt=invoice.invoice_number,
     )
 
+    # Validate Razorpay's response before saving the payment.
+    if (
+        order.amount != amount_paise
+        or order.currency != invoice.currency
+        or not order.order_id
+    ):
+        raise RuntimeError("Razorpay returned invalid order details")
+
     payment = Payment(
         tenant_id=tenant_id,
         invoice_id=invoice.id,
