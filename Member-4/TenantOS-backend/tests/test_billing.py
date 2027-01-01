@@ -3,6 +3,7 @@
 import json
 from datetime import datetime, timezone
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 
@@ -255,3 +256,97 @@ def test_billing_protected_endpoints_require_authentication(
 ):
     response = client.request(method.upper(), path, json={} if method == "post" else None)
     assert response.status_code == 401
+
+class FakeOrderGateway:
+    response = None
+
+    def __init__(self):
+        pass
+
+    def create_order(self, *, amount, currency, receipt):
+        return self.response
+
+
+def test_payment_order_is_created_successfully(db_session, monkeypatch):
+    tenant, invoice, payment = create_test_payment(db_session)
+
+    # Allow a fresh order to be created.
+    payment.status = "failed"
+    db_session.commit()
+
+    FakeOrderGateway.response = SimpleNamespace(
+        order_id="order_new_123",
+        amount=49900,
+        currency="INR",
+        status="created",
+    )
+
+    monkeypatch.setattr(
+        payment_service, "RazorpayGateway", FakeOrderGateway
+    )
+
+    result = payment_service.create_payment_order(
+        db_session,
+        tenant_id=tenant.id,
+        invoice_id=invoice.id,
+    )
+
+    assert result.gateway_order_id == "order_new_123"
+    assert result.amount == Decimal("499.00")
+    assert result.currency == "INR"
+    assert result.status == "pending"
+
+
+@pytest.mark.parametrize(
+    "amount,currency,order_id",
+    [
+        (50000, "INR", "order_new_123"),
+        (49900, "USD", "order_new_123"),
+        (49900, "INR", ""),
+    ],
+)
+def test_payment_order_rejects_invalid_gateway_response(
+    db_session, monkeypatch, amount, currency, order_id
+):
+    tenant, invoice, payment = create_test_payment(db_session)
+
+    payment.status = "failed"
+    db_session.commit()
+
+    FakeOrderGateway.response = SimpleNamespace(
+        order_id=order_id,
+        amount=amount,
+        currency=currency,
+        status="created",
+    )
+
+    monkeypatch.setattr(
+        payment_service, "RazorpayGateway", FakeOrderGateway
+    )
+
+    with pytest.raises(RuntimeError, match="invalid order details"):
+        payment_service.create_payment_order(
+            db_session,
+            tenant_id=tenant.id,
+            invoice_id=invoice.id,
+        )
+
+    assert db_session.query(Payment).filter(
+        Payment.gateway_order_id == order_id,
+        Payment.invoice_id == invoice.id,
+    ).count() == 0
+
+
+def test_webhook_rejects_malformed_json(db_session, monkeypatch):
+    FakeRazorpayGateway.webhook_valid = True
+
+    monkeypatch.setattr(
+        payment_service, "RazorpayGateway", FakeRazorpayGateway
+    )
+
+    with pytest.raises(ValueError, match="Invalid webhook payload"):
+        payment_service.process_razorpay_webhook(
+            db_session,
+            payload=b"{invalid-json",
+            signature="valid",
+        )
