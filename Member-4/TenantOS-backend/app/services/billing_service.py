@@ -139,14 +139,23 @@ def get_current_subscription(
         .first()
     )
 
-
 def cancel_subscription(
     db: Session,
     *,
     tenant_id: UUID,
 ) -> TenantSubscription:
     """Schedule cancellation at the end of the current billing period."""
-    subscription = get_current_subscription(db, tenant_id)
+
+    subscription = (
+        db.query(TenantSubscription)
+        .filter(
+            TenantSubscription.tenant_id == tenant_id,
+            TenantSubscription.status.in_(ACTIVE_STATUSES),
+        )
+        .order_by(TenantSubscription.created_at.desc())
+        .with_for_update()
+        .first()
+    )
 
     if subscription is None:
         raise ValueError("No active subscription found")
@@ -157,12 +166,14 @@ def cancel_subscription(
     if subscription.status == "pending":
         raise ValueError("Pending subscription cannot be canceled this way")
 
-    subscription.cancel_at_period_end = True
-
-    db.commit()
-    db.refresh(subscription)
-    return subscription
-
+    try:
+        subscription.cancel_at_period_end = True
+        db.commit()
+        db.refresh(subscription)
+        return subscription
+    except Exception:
+        db.rollback()
+        raise
 
 def list_invoices(
     db: Session,

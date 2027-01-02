@@ -350,3 +350,101 @@ def test_webhook_rejects_malformed_json(db_session, monkeypatch):
             payload=b"{invalid-json",
             signature="valid",
         )
+
+
+from app.services import billing_service
+
+
+def create_test_subscription(db_session, status="active"):
+    from app.models import SubscriptionPlan, TenantSubscription
+
+    tenant = Tenant(
+        name="Subscription Test Company",
+        slug="subscription-test-company",
+    )
+    db_session.add(tenant)
+    db_session.flush()
+
+    plan = SubscriptionPlan(
+        name="Test Plan",
+        slug="test-plan",
+        description="Testing subscription lifecycle",
+        price=Decimal("499.00"),
+        currency="INR",
+        billing_interval="monthly",
+        trial_days=0,
+        is_active=True,
+    )
+    db_session.add(plan)
+    db_session.flush()
+
+    now = datetime.now(timezone.utc)
+    subscription = TenantSubscription(
+        tenant_id=tenant.id,
+        plan_id=plan.id,
+        status=status,
+        starts_at=now,
+        current_period_start=now,
+        current_period_end=now.replace(day=28),
+        cancel_at_period_end=False,
+    )
+    db_session.add(subscription)
+    db_session.commit()
+
+    return tenant, subscription
+
+
+def test_subscription_cancellation_is_scheduled(db_session):
+    tenant, subscription = create_test_subscription(db_session)
+
+    result = billing_service.cancel_subscription(
+        db_session,
+        tenant_id=tenant.id,
+    )
+
+    assert result.cancel_at_period_end is True
+    assert result.status == "active"
+
+
+def test_subscription_cannot_be_cancelled_twice(db_session):
+    tenant, subscription = create_test_subscription(db_session)
+
+    billing_service.cancel_subscription(
+        db_session,
+        tenant_id=tenant.id,
+    )
+
+    with pytest.raises(ValueError, match="already scheduled"):
+        billing_service.cancel_subscription(
+            db_session,
+            tenant_id=tenant.id,
+        )
+
+
+def test_pending_subscription_cannot_be_cancelled(db_session):
+    tenant, subscription = create_test_subscription(
+        db_session,
+        status="pending",
+    )
+
+    with pytest.raises(ValueError, match="Pending subscription"):
+        billing_service.cancel_subscription(
+            db_session,
+            tenant_id=tenant.id,
+        )
+
+
+def test_missing_subscription_cannot_be_cancelled(db_session):
+    tenant = Tenant(
+        name="No Subscription Company",
+        slug="no-subscription-company",
+    )
+    db_session.add(tenant)
+    db_session.commit()
+
+    with pytest.raises(ValueError, match="No active subscription"):
+        billing_service.cancel_subscription(
+            db_session,
+            tenant_id=tenant.id,
+        )
+
